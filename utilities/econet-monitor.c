@@ -34,8 +34,8 @@
 #include <regex.h>
 #include "../include/econet-gpio-consumer.h"
 
-int read_wire (int);
-int write_wire (short, short, short, short, short, short, char *, int);
+int read_wire(int);
+int write_wire(short, short, short, short, short, short, char *, int);
 
 void dump_pkt_data(unsigned char *, int, unsigned long);
 
@@ -45,104 +45,95 @@ int dumpmode_brief = 0;
 // Packet Buffer
 struct __econet_packet_wire wire_pkt_rx;
 
-void dump_pkt_data(unsigned char *a, int len, unsigned long start_index)
+void
+dump_pkt_data(unsigned char *a, int len, unsigned long start_index)
 {
 	int count;
 
 	count = 0;
-	while (count < len)
-	{
+	while (count < len) {
 		char dbgstr[200];
 		char tmpstr[200];
 		int z;
 
-		sprintf (dbgstr, "%08x ", count + start_index);
+		sprintf(dbgstr, "%08x ", count + start_index);
 		z = 0;
-		while (z < 32)
-		{
-			if ((count+z) < len)
-			{
-				sprintf(tmpstr, "%02x ", *(a+count+z)); 
+		while (z < 32) {
+			if ((count + z) < len) {
+				sprintf(tmpstr, "%02x ", *(a + count + z));
 				strcat(dbgstr, tmpstr);
-			}
-			else	strcat(dbgstr, "   ");
+			} else
+				strcat(dbgstr, "   ");
 			z++;
 		}
 
 		z = 0;
-		while (z < 32)
-		{
-			if ((count+z) < len)
-			{
-				sprintf(tmpstr, "%c", (*(a+count+z) >= 32 && *(a+count+z) < 127) ? *(a+count+z) : '.');
+		while (z < 32) {
+			if ((count + z) < len) {
+				sprintf(tmpstr, "%c", (*(a + count + z) >= 32 && *(a + count + z) < 127) ? *(a + count + z) : '.');
 				strcat(dbgstr, tmpstr);
 			}
 			z++;
 		}
 
-		fprintf(stderr, "%s\n", dbgstr);		
+		fprintf(stderr, "%s\n", dbgstr);
 
 		count += 32;
-
 	}
 	if (start_index == 0)
-		fprintf (stderr, "%08x --- END ---\n\n", len);
+		fprintf(stderr, "%08x --- END ---\n\n", len);
 }
 
-/* 
-	Dump an Econet packet to stderr
+/*
+        Dump an Econet packet to stderr
 
-	s = packet length
-	d = direction (0 in from somewhere, 1 going out to somewhere)
-	a = packet data structure
-	medium: 0 = Econet, 1 = UDP RAW
+        s = packet length
+        d = direction (0 in from somewhere, 1 going out to somewhere)
+        a = packet data structure
+        medium: 0 = Econet, 1 = UDP RAW
 */
-void dump_eco_pkt(int len, struct __econet_packet_wire *a)
+void
+dump_eco_pkt(int len, struct __econet_packet_wire *a)
 {
-
 	int count = 0;
-	char bytestream[3*21];
+	char bytestream[3 * 21];
 	char dumpstream[21];
 
-	if (dumpmode_brief)
-	{
+	if (dumpmode_brief) {
 		fprintf(stderr, "ECO->:");
-		if (a->p.dststn != 0xff) fprintf(stderr, "to %3d.%3d ", a->p.dstnet, a->p.dststn);
-		else fprintf(stderr, "BROADCAST  ");
-		fprintf (stderr,"from %3d.%3d ", a->p.srcnet, a->p.srcstn);
-		fprintf (stderr, " size %04x ", len);
+		if (a->p.dststn != 0xff)
+			fprintf(stderr, "to %3d.%3d ", a->p.dstnet, a->p.dststn);
+		else
+			fprintf(stderr, "BROADCAST  ");
+		fprintf(stderr, "from %3d.%3d ", a->p.srcnet, a->p.srcstn);
+		fprintf(stderr, " size %04x ", len);
 
-		if (len > 4)
-		{
-			for (count = 4; count < ((len > 24) ? 24 : len); count++)
-			{
-				sprintf(&(bytestream[3*(count-4)]), "%02x ", a->data[count]);
-				sprintf(&(dumpstream[count-4]), "%c", (a->data[count] < 127 && a->data[count] >= 32) ? a->data[count] : '.');
+		if (len > 4) {
+			for (count = 4; count < ((len > 24) ? 24 : len); count++) {
+				sprintf(&(bytestream[3 * (count - 4)]), "%02x ", a->data[count]);
+				sprintf(&(dumpstream[count - 4]), "%c", (a->data[count] < 127 && a->data[count] >= 32) ? a->data[count] : '.');
 			}
-			bytestream[3*21] = 0;
+			bytestream[3 * 21] = 0;
 			dumpstream[21] = 0;
-			fprintf(stderr, "%-60s %-20s", bytestream, dumpstream);	
+			fprintf(stderr, "%-60s %-20s", bytestream, dumpstream);
 		}
-	
-		fprintf (stderr, "\n");
+
+		fprintf(stderr, "\n");
+	} else {
+		fprintf(stderr, "%08x --- PACKET ---\n", len);
+
+		fprintf(stderr, "         DST Net/Stn 0x%02x/0x%02x\n", a->p.dstnet, a->p.dststn);
+
+		fprintf(stderr, "         SRC Net/Stn 0x%02x/0x%02x\n", a->p.srcnet, a->p.srcstn);
+
+		dump_pkt_data((unsigned char *)a, len, 0);
 	}
-	else
-	{
-		fprintf (stderr, "%08x --- PACKET ---\n", len);
-
-		fprintf (stderr, "         DST Net/Stn 0x%02x/0x%02x\n", a->p.dstnet, a->p.dststn);
-	
-		fprintf (stderr, "         SRC Net/Stn 0x%02x/0x%02x\n", a->p.srcnet, a->p.srcstn);
-
-		dump_pkt_data((unsigned char *) a, len, 0);
-	}
-
 }
 
-void econet_usage(char *name)
+void
+econet_usage(char *name)
 {
-
-				fprintf(stderr, " \n\
+	fprintf(stderr, " \n\
 Copyright (c) 2021 Chris Royle\n\
 This program comes with ABSOLUTELY NO WARRANTY; for details see\n\
 the GPL v3.0 licence at https://www.gnu.org/licences/ \n\
@@ -158,39 +149,39 @@ Options:\n\
 \nGlobally read/writeable - e.g. sudo chmod a+rw /dev/econet-gpio\
 \nor this will not work.\
 \n\n\
-", name);
-	exit (EXIT_FAILURE);
-
+",
+	        name);
+	exit(EXIT_FAILURE);
 }
 
-void main(int argc, char **argv)
+void
+main(int argc, char **argv)
 {
 	int s;
 	int opt;
-	
+
 	struct pollfd p;
 
-	while ((opt = getopt(argc, argv, "bh")) != -1)
-	{
+	while ((opt = getopt(argc, argv, "bh")) != -1) {
 		switch (opt) {
 			case 'b': /* Brief Dump mode */
 				dumpmode_brief = 1;
 				break;
-			case 'h':	
-				econet_usage(argv[0]); break;
+			case 'h':
+				econet_usage(argv[0]);
+				break;
 		}
 	}
 
 	/* The open() call will do an econet_reset() in the kernel */
 	econet_fd = open("/dev/econet-gpio", O_RDWR);
 
-	if (econet_fd < 0)
-	{
+	if (econet_fd < 0) {
 		fprintf(stderr, "Unable to open econet device. You may need to be root?\n");
-		exit (EXIT_FAILURE);
+		exit(EXIT_FAILURE);
 	}
 
-	// Force raw mode (turns off AUN / 4-way handshake handling in the kernel) 
+	// Force raw mode (turns off AUN / 4-way handshake handling in the kernel)
 
 	ioctl(econet_fd, ECONETGPIO_IOC_AUNMODE, 0);
 
@@ -198,23 +189,21 @@ void main(int argc, char **argv)
 
 	p.fd = econet_fd;
 	p.events = POLLIN;
-	
+
 	s = 0;
 
-	while (poll(&p, 1, -1))
-	{
+	while (poll(&p, 1, -1)) {
 		if ((p.revents & POLLIN) && (s = read(econet_fd, &wire_pkt_rx, sizeof(wire_pkt_rx))) && (s > 0))
 			dump_eco_pkt(s, &wire_pkt_rx);
-		else break;
+		else
+			break;
 		p.events = POLLIN;
 	}
 
-	if (s < 0)
-	{
-		fprintf (stderr, "Read error from network - %d\n", s);
+	if (s < 0) {
+		fprintf(stderr, "Read error from network - %d\n", s);
 		exit(EXIT_FAILURE);
 	}
 
 	exit(EXIT_SUCCESS);
-
 }

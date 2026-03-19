@@ -34,10 +34,10 @@
 #include <regex.h>
 #include "../include/econet-gpio-consumer.h"
 
-void econet_usage(char *name)
+void
+econet_usage(char *name)
 {
-
-				fprintf(stderr, " \n\
+	fprintf(stderr, " \n\
 Copyright (c) 2022 Chris Royle\n\
 This program comes with ABSOLUTELY NO WARRANTY; for details see\n\
 the GPL v3.0 licence at https://www.gnu.org/licences/ \n\
@@ -58,16 +58,17 @@ NOTE: This utility will silently do nothing if you do not have\n\
 a version 2 Bridge HAT. Please do not complain that your\n\
 sub-v2r3 board is not producing a clock.\n\
 \n\n\
-", name);
-	exit (EXIT_FAILURE);
-
+",
+	        name);
+	exit(EXIT_FAILURE);
 }
 
-void main(int argc, char **argv)
+void
+main(int argc, char **argv)
 {
-	uint8_t		period, mark;
-	uint32_t	param;
-	int		opt, econet_fd;
+	uint8_t period, mark;
+	uint32_t param;
+	int opt, econet_fd;
 
 	period = mark = 0;
 
@@ -76,23 +77,22 @@ void main(int argc, char **argv)
 	// a longer period is required because there are BBCs on the network using
 	// second processors, for which Acorn recommended a 5.5us period.
 
-	while ((opt = getopt(argc, argv, "hp:m:")) != -1)
-	{
+	while ((opt = getopt(argc, argv, "hp:m:")) != -1) {
 		switch (opt) {
-			case 'h':	
-				econet_usage(argv[0]); break;
+			case 'h':
+				econet_usage(argv[0]);
+				break;
 			case 'p':
-				period = (uint8_t) (atof(optarg) * 4);
+				period = (uint8_t)(atof(optarg) * 4);
 				break;
 			case 'm':
-				mark = (uint8_t) (atof(optarg) * 4);
+				mark = (uint8_t)(atof(optarg) * 4);
 				break;
 		}
 	}
 
-	if (period == 0 || mark == 0)
-	{
-		fprintf (stderr, "Cannot set clock: must set both period and mark. Try '-h' ?\n");
+	if (period == 0 || mark == 0) {
+		fprintf(stderr, "Cannot set clock: must set both period and mark. Try '-h' ?\n");
 		exit(EXIT_FAILURE);
 	}
 
@@ -101,14 +101,12 @@ void main(int argc, char **argv)
 	/* The open() call will do an econet_reset() in the kernel */
 	econet_fd = open("/dev/econet-gpio", O_RDWR);
 
-	if (econet_fd < 0)
-	{
+	if (econet_fd < 0) {
 		fprintf(stderr, "Unable to open econet device. You may need to be root?\n");
-		exit (EXIT_FAILURE);
+		exit(EXIT_FAILURE);
 	}
 
-	ioctl (econet_fd, ECONETGPIO_IOC_NETCLOCK, param);
+	ioctl(econet_fd, ECONETGPIO_IOC_NETCLOCK, param);
 
 	exit(EXIT_SUCCESS);
-
 }

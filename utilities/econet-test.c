@@ -37,9 +37,9 @@
 int econet_fd;
 int dumpmode_brief = 0;
 
-void econet_test(void)
+void
+econet_test(void)
 {
-
 	printf("Issuing ioctl() to go into test mode, in case not already there.\n");
 	ioctl(econet_fd, ECONETGPIO_IOC_TEST);
 
@@ -93,23 +93,20 @@ void econet_test(void)
 	} while (fgetc(stdin) != 'Q');
 
 	printf("Tests completed.\n\n");
-
-
 }
 
-void main(void)
+void
+main(void)
 {
 	/* The open() call will do an econet_reset() in the kernel */
 	econet_fd = open("/dev/econet-gpio", O_RDWR);
 
-	if (econet_fd < 0)
-	{
+	if (econet_fd < 0) {
 		fprintf(stderr, "Unable to open econet device. You may need to be root?\n");
-		exit (EXIT_FAILURE);
+		exit(EXIT_FAILURE);
 	}
 
 	econet_test();
 
 	exit(EXIT_SUCCESS);
-
 }

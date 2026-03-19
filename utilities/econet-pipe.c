@@ -16,7 +16,7 @@
 */
 
 /*
- 
+
  This is a short library to enable production of code to talk to the
  Econet bridge on a Raspberry Pi over a named pipe
 
@@ -61,51 +61,51 @@ extern int tobridge, frombridge; // Descriptors
 extern char pipebase[256]; // Starting path to pipe. We append 'frombridge' and 'tobridge'
 
 // Packet dump to stderr
-void econet_dump(struct __econet_packet_aun *p, int len, uint8_t source)
+void
+econet_dump(struct __econet_packet_aun *p, int len, uint8_t source)
 {
-
 	char srcstr[8];
 
 	if (source) // Not local
-		snprintf (srcstr, 8, "%3d.%3d", p->p.srcnet, p->p.srcstn);
+		snprintf(srcstr, 8, "%3d.%3d", p->p.srcnet, p->p.srcstn);
 	else
-		snprintf (srcstr, 8, "-LOCAL-");
+		snprintf(srcstr, 8, "-LOCAL-");
 
 	fprintf(stderr, "To %3d.%3d from %7s %3s port 0x%02x ctrl 0x%02x seq 0x%08x data length 0x%04x",
-		p->p.dstnet, p->p.dststn,
-		srcstr,
-		(	p->p.aun_ttype == ECONET_AUN_BCAST ? "BRD" :
-			p->p.aun_ttype == ECONET_AUN_IMM ? "IMM" :
-			p->p.aun_ttype == ECONET_AUN_IMMREP ? "IMR" :
-			p->p.aun_ttype == ECONET_AUN_DATA ? "DAT" : 
-			p->p.aun_ttype == ECONET_AUN_ACK ? "ACK" :
-			p->p.aun_ttype == ECONET_AUN_NAK ? "NAK" : "UNK" ),
-			
-		p->p.port, p->p.ctrl,
-		p->p.seq,
-		len);
+	        p->p.dstnet, p->p.dststn,
+	        srcstr,
+	        (p->p.aun_ttype == ECONET_AUN_BCAST ? "BRD" : p->p.aun_ttype == ECONET_AUN_IMM  ? "IMM"
+	                                                  : p->p.aun_ttype == ECONET_AUN_IMMREP ? "IMR"
+	                                                  : p->p.aun_ttype == ECONET_AUN_DATA   ? "DAT"
+	                                                  : p->p.aun_ttype == ECONET_AUN_ACK    ? "ACK"
+	                                                  : p->p.aun_ttype == ECONET_AUN_NAK    ? "NAK"
+	                                                                                        : "UNK"),
 
-	if (len > 0)
-	{
+	        p->p.port, p->p.ctrl,
+	        p->p.seq,
+	        len);
+
+	if (len > 0) {
 		int count;
-	
+
 		for (count = 0; count < (len < 8 ? len : 8); count++)
-			fprintf (stderr, " %02x %c", p->p.data[count], (p->p.data[count] >= 32 && p->p.data[count] < 125) ? p->p.data[count] : '.');
+			fprintf(stderr, " %02x %c", p->p.data[count], (p->p.data[count] >= 32 && p->p.data[count] < 125) ? p->p.data[count] : '.');
 	}
 
-	fprintf (stderr, "\n");
+	fprintf(stderr, "\n");
 }
 
 // Initialize pipebase
-void econet_setbase(char * base)
+void
+econet_setbase(char *base)
 {
 	strncpy(pipebase, base, 255);
 }
 
 // Open reading pipe - returns result of open()
-int econet_openreader()
+int
+econet_openreader()
 {
-
 	char frompath[300];
 	int fd;
 
@@ -113,25 +113,24 @@ int econet_openreader()
 
 	fd = open(frompath, O_RDONLY | O_NONBLOCK);
 
-/*
-	if (fd != -1)
-		fprintf (stderr, "Opened reading socket, fd = %d\n", fd);
-	else
-*/
-	if (fd == -1)
-	{
-		fprintf (stderr, "Failed to open reader socket: %s. Is your bridge running?\n", strerror(errno));
+	/*
+	        if (fd != -1)
+	                fprintf (stderr, "Opened reading socket, fd = %d\n", fd);
+	        else
+	*/
+	if (fd == -1) {
+		fprintf(stderr, "Failed to open reader socket: %s. Is your bridge running?\n", strerror(errno));
 		exit(EXIT_FAILURE);
 	}
 
 	frombridge = fd;
 
 	return fd;
-
 }
 
 // Open writing pipe - returns result of open()
-int econet_openwriter()
+int
+econet_openwriter()
 {
 	char topath[300];
 	int fd;
@@ -140,57 +139,59 @@ int econet_openwriter()
 
 	fd = open(topath, O_WRONLY | O_NONBLOCK | O_SYNC);
 
-/*
-	if (fd != -1)
-		fprintf (stderr, "Opened writing socket, fd = %d\n", fd);
-	else
-*/
-	if (fd == -1)
-	{
-		fprintf (stderr, "Failed to open writer socket: %s. Is your bridge running?\n", strerror(errno));
+	/*
+	        if (fd != -1)
+	                fprintf (stderr, "Opened writing socket, fd = %d\n", fd);
+	        else
+	*/
+	if (fd == -1) {
+		fprintf(stderr, "Failed to open writer socket: %s. Is your bridge running?\n", strerror(errno));
 		exit(EXIT_FAILURE);
 	}
 
 	tobridge = fd;
 
 	return fd;
-
 }
 
 // Send AUN
-int aun_send (struct __econet_packet_aun *p, int len)
+int
+aun_send(struct __econet_packet_aun *p, int len)
 {
 	int r;
 	struct __econet_packet_pipe delivery;
 
-	delivery.length_low = (unsigned char) len & 0xff;
-	delivery.length_high = (unsigned char) (len >> 8) & 0xff;
+	delivery.length_low = (unsigned char)len & 0xff;
+	delivery.length_high = (unsigned char)(len >> 8) & 0xff;
 	p->p.seq = (seq += 4);
-	memcpy (&(delivery.dststn), p, len);
-	r = write(tobridge, &delivery, len+2);
-	
-	if (r > 0) return (r-2); else return r;
+	memcpy(&(delivery.dststn), p, len);
+	r = write(tobridge, &delivery, len + 2);
+
+	if (r > 0)
+		return (r - 2);
+	else
+		return r;
 }
 
 // Receive AUN
-int aun_read (struct __econet_packet_aun *p)
+int
+aun_read(struct __econet_packet_aun *p)
 {
 	int length;
 	struct __econet_packet_pipe arrival;
 
-	read (frombridge, &(arrival.length_low), 1);
-	read (frombridge, &(arrival.length_high), 1);
+	read(frombridge, &(arrival.length_low), 1);
+	read(frombridge, &(arrival.length_high), 1);
 	length = (arrival.length_high << 8) + arrival.length_low;
 	read(frombridge, &(arrival.dststn), length);
-	memcpy (p, &(arrival.dststn), length);
+	memcpy(p, &(arrival.dststn), length);
 	return length;
-
 }
 
 // Receive pollwait (waits ms, or if 0 then forever)
-int econet_poll(int ms)
+int
+econet_poll(int ms)
 {
-
 	struct pollfd p;
 
 	p.events = POLLIN;
@@ -201,7 +202,7 @@ int econet_poll(int ms)
 
 	if (p.revents & POLLHUP) // Pipe closed!
 	{
-		fprintf (stderr, "Bridge has gone away. Exiting.\n");
+		fprintf(stderr, "Bridge has gone away. Exiting.\n");
 		exit(EXIT_FAILURE);
 	}
 
@@ -210,4 +211,3 @@ int econet_poll(int ms)
 
 	return 0;
 }
-

@@ -16,8 +16,8 @@
 */
 
 /*
-	*NOTIFY via a named pipe
-*/
+ *NOTIFY via a named pipe
+ */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -51,12 +51,12 @@ char pipebase[256]; // Starting path to pipe. We append 'frombridge' and 'tobrid
 extern void econet_setbase(char *);
 extern int econet_openreader();
 extern int econet_openwriter();
-extern int aun_send (struct __econet_packet_aun *, int);
-extern int aun_read (struct __econet_packet_aun *);
+extern int aun_send(struct __econet_packet_aun *, int);
+extern int aun_read(struct __econet_packet_aun *);
 extern int econet_poll(int);
-extern void econet_dump (struct __econet_packet_aun *, int, uint8_t);
+extern void econet_dump(struct __econet_packet_aun *, int, uint8_t);
 
-uint8_t noisy = 1; // Packet stuff
+uint8_t noisy = 1;                    // Packet stuff
 uint8_t localnet = 0, distantnet = 0; // local net = the number associated with our local network, distantnet is the network notionally on the other side of the bridge (in Pi world, there may be several)
 
 char dest[10], text[255];
@@ -66,15 +66,16 @@ char buffer[32768];
 int bufferlen;
 uint32_t dest_address;
 
-int pipeeg_aun_send(struct __econet_packet_aun *p, int len)
+int
+pipeeg_aun_send(struct __econet_packet_aun *p, int len)
 {
-	if (noisy) econet_dump (p, len, 0);
-	return aun_send (p, len+12);
+	if (noisy) econet_dump(p, len, 0);
+	return aun_send(p, len + 12);
 }
 
-int econet_ispresent(uint8_t net, uint8_t stn)
+int
+econet_ispresent(uint8_t net, uint8_t stn)
 {
-
 	int result = 0;
 	struct __econet_packet_aun p;
 	int len;
@@ -88,25 +89,22 @@ int econet_ispresent(uint8_t net, uint8_t stn)
 
 	pipeeg_aun_send(&p, 4);
 
-	if (econet_poll(500))
-	{
+	if (econet_poll(500)) {
 		// Assume we got an answer
 		result = 1;
-
 	}
-	
-	return result;
 
+	return result;
 }
 
 // Main loop here
-void econet_pipeeg_run(void)
+void
+econet_pipeeg_run(void)
 {
-
 	struct __econet_packet_aun p;
 
 	// First, we need to send something on the pipe, because it will wake the bridge up and it'll open
-	// it's writer socket to us. Let's try a bridge broadcast. Also it might generate something 
+	// it's writer socket to us. Let's try a bridge broadcast. Also it might generate something
 	// back to us that we can display.
 
 	p.p.dststn = p.p.dstnet = 0xff; // Broadcast destination
@@ -116,9 +114,9 @@ void econet_pipeeg_run(void)
 	p.p.ctrl = 0x82; // Ctrl - Local net query
 	strncpy(p.p.data, "BRIDGE", 7);
 	p.p.data[6] = 0x9c; // Reply port
-	p.p.data[7] = 0; // Net being queried
+	p.p.data[7] = 0;    // Net being queried
 
-	pipeeg_aun_send (&p, 8);
+	pipeeg_aun_send(&p, 8);
 
 	if (econet_poll(1000)) // Wait 100ms for a reply to our bridge query. We might not get one, because the bridge might not be bridging to other network numbers
 	{
@@ -128,57 +126,51 @@ void econet_pipeeg_run(void)
 
 		if (len == 14) // Length of a bridge reply
 		{
-			if (noisy) econet_dump (&p, len-12, 1);
+			if (noisy) econet_dump(&p, len - 12, 1);
 			localnet = p.p.data[0];
-			if (noisy) fprintf (stderr, "Network numbers: local %d, distant %d\n", localnet, p.p.srcnet);
+			if (noisy) fprintf(stderr, "Network numbers: local %d, distant %d\n", localnet, p.p.srcnet);
 		}
 
-	}
-	else
-		if (noisy) fprintf (stderr, "No bridge reply received (assuming single local network)\n");
-	
+	} else if (noisy)
+		fprintf(stderr, "No bridge reply received (assuming single local network)\n");
+
 
 	// Probe to see if station is present
-	if (econet_ispresent(net, stn))
-	{
+	if (econet_ispresent(net, stn)) {
 		uint8_t c;
 
-			p.p.dststn = stn;
-			p.p.dstnet = net;
-			p.p.aun_ttype = ECONET_AUN_DATA; // Special funky immediate 0x85
-			p.p.port = 0x00;
-			p.p.ctrl = 0x82;
-			// data[0] - 4 byte poke start address, data[4] = 4 byte poke end address+1, data[8] = data 
-			p.p.data[0] = dest_address & 0xff;
-			p.p.data[1] = (dest_address & 0xff00 ) >> 8;
-			p.p.data[2] = (dest_address & 0xff0000 ) >> 16;
-			p.p.data[3] = (dest_address & 0xff000000 ) >> 24;
-			dest_address += bufferlen;
-			p.p.data[4] = dest_address & 0xff;
-			p.p.data[5] = (dest_address & 0xff00 ) >> 8;
-			p.p.data[6] = (dest_address & 0xff0000 ) >> 16;
-			p.p.data[7] = (dest_address & 0xff000000 ) >> 24;
-			memcpy(&(p.p.data[8]), buffer, bufferlen);
-			pipeeg_aun_send(&p, 8+bufferlen);
-	}
-	else
-		fprintf (stderr, "Station %d.%d not present\n", net, stn);
-
-
+		p.p.dststn = stn;
+		p.p.dstnet = net;
+		p.p.aun_ttype = ECONET_AUN_DATA; // Special funky immediate 0x85
+		p.p.port = 0x00;
+		p.p.ctrl = 0x82;
+		// data[0] - 4 byte poke start address, data[4] = 4 byte poke end address+1, data[8] = data
+		p.p.data[0] = dest_address & 0xff;
+		p.p.data[1] = (dest_address & 0xff00) >> 8;
+		p.p.data[2] = (dest_address & 0xff0000) >> 16;
+		p.p.data[3] = (dest_address & 0xff000000) >> 24;
+		dest_address += bufferlen;
+		p.p.data[4] = dest_address & 0xff;
+		p.p.data[5] = (dest_address & 0xff00) >> 8;
+		p.p.data[6] = (dest_address & 0xff0000) >> 16;
+		p.p.data[7] = (dest_address & 0xff000000) >> 24;
+		memcpy(&(p.p.data[8]), buffer, bufferlen);
+		pipeeg_aun_send(&p, 8 + bufferlen);
+	} else
+		fprintf(stderr, "Station %d.%d not present\n", net, stn);
 }
 
-void main(int argc, char **argv)
+void
+main(int argc, char **argv)
 {
-
 	int opt, initialized = 0;
 
 	net = 0;
 
-	while ((opt = getopt(argc, argv, "n:p:hqs:f:a:")) != -1)
-	{
+	while ((opt = getopt(argc, argv, "n:p:hqs:f:a:")) != -1) {
 		switch (opt) {
 			case 'h':
-				fprintf (stderr, " \n\
+				fprintf(stderr, " \n\
 Copyright (c) 2023 Chris Royle\n\
 This program comes with ABSOLUTELY NO WARRANTY; for details see\n\
 the GPL v3.0 licence at https://www.gnu.org/licences/ \n\
@@ -195,7 +187,8 @@ Options:\n\
 \t-f <filename>\tFile of data to poke\n\
 \t-a <address>\tHex address to poke to in remote machine - e.g. -a 2000 pokes to &2000\n\
 \n\
-", argv[0]);
+",
+				        argv[0]);
 				break;
 			case 'n':
 				net = atoi(optarg);
@@ -207,22 +200,20 @@ Options:\n\
 			case 'q': // Quiet
 				noisy = 0;
 				break;
-			case 's': 
+			case 's':
 				stn = atoi(optarg);
 				initialized++;
 				break;
 			case 'a':
-				if (sscanf(optarg, "%x", &dest_address) != 1)
-				{
-					fprintf (stderr, "Bad destination address %s\n", optarg);
+				if (sscanf(optarg, "%x", &dest_address) != 1) {
+					fprintf(stderr, "Bad destination address %s\n", optarg);
 					exit(EXIT_FAILURE);
 				}
 				initialized++;
 				break;
 			case 'f': // Filename to send
-				if (strlen(optarg) > 254)
-				{
-					fprintf (stderr, "Filename too long - maximum 254 characters.\n");
+				if (strlen(optarg) > 254) {
+					fprintf(stderr, "Filename too long - maximum 254 characters.\n");
 					exit(EXIT_FAILURE);
 				}
 				snprintf(text, 254, "%s", optarg);
@@ -231,20 +222,16 @@ Options:\n\
 		}
 	}
 
-	if (initialized < 4)
-	{
-		fprintf (stderr, "Must specify -p to identify the named pipe to be used, -s for destination and -f for file contents to send and -a for destination address.\n");
+	if (initialized < 4) {
+		fprintf(stderr, "Must specify -p to identify the named pipe to be used, -s for destination and -f for file contents to send and -a for destination address.\n");
 		exit(EXIT_FAILURE);
 	}
 
-	if (econet_openreader())
-	{
-	
+	if (econet_openreader()) {
 		FILE *datahandle;
 
-		if (!(datahandle = fopen(text, "r")))
-		{
-			fprintf (stderr, "Cannot open %s\n", text);
+		if (!(datahandle = fopen(text, "r"))) {
+			fprintf(stderr, "Cannot open %s\n", text);
 			exit(EXIT_FAILURE);
 		}
 
@@ -254,30 +241,23 @@ Options:\n\
 
 		fprintf(stderr, "Read %d bytes to send\n", bufferlen);
 
-		if (bufferlen == 0)
-		{
+		if (bufferlen == 0) {
 			fprintf(stderr, "Zero-length file. Aborting.\n");
 			exit(EXIT_FAILURE);
 		}
 
-		fprintf (stderr, "Attempting to send &%04X bytes to address &%08X at %d.%d\n", bufferlen, dest_address, net, stn);
+		fprintf(stderr, "Attempting to send &%04X bytes to address &%08X at %d.%d\n", bufferlen, dest_address, net, stn);
 
-		if (econet_openwriter())
-		{
-			
+		if (econet_openwriter()) {
 			econet_pipeeg_run();
-			if (noisy) fprintf (stderr, "Exiting\n");
+			if (noisy) fprintf(stderr, "Exiting\n");
 			exit(EXIT_SUCCESS);
-		}
-		else
-		{
+		} else {
 			fprintf(stderr, "\nCannot open writing pipe. Exiting.\n");
 			exit(EXIT_FAILURE);
 		}
-	}
-	else
-	{
+	} else {
 		fprintf(stderr, "Can't open reading pipe!\n");
 		exit(EXIT_FAILURE);
-	}	
+	}
 }
